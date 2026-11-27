@@ -1,0 +1,6 @@
+codigo,nombre,categoria,valor,fecha,documento,correo
+REV-001,Rev demo 1,urbano,1521,2025-02-10,SINT-REV-001,rev1@example.org
+REV-002,Rev demo 2,urbano,1542,2025-03-10,SINT-REV-002,rev2@example.org
+REV-003,Rev demo 3,urbano,1563,2025-04-10,SINT-REV-003,rev3@example.org
+REV-004,Rev demo 4,urbano,1584,2025-05-10,SINT-REV-004,rev4@example.org
+REV-005,Rev demo 5,urbano,1605,2025-06-10,SINT-REV-005,rev5@example.org

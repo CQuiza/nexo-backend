@@ -1,0 +1,118 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  migrate:
+    logging: *default-logging
+    build: .
+    env_file: .env
+    network_mode: host
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  api:
+    logging: *default-logging
+    build: .
+    env_file: .env
+    network_mode: host
+    command:
+      - "uvicorn"
+      - "nexo.main:app"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    logging: *default-logging
+    build: .
+    env_file: .env
+    network_mode: host
+    command:
+      - "celery"
+      - "-A"
+      - "nexo.workers.celery_app:celery_app"
+      - "worker"
+      - "-Q"
+      - "nexo.ingestion,nexo.notifications,nexo.exports,nexo.maintenance"
+      - "--concurrency=2"
+      - "-l"
+      - "INFO"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  beat:
+    logging: *default-logging
+    build: .
+    env_file: .env
+    network_mode: host
+    command:
+      - "celery"
+      - "-A"
+      - "nexo.workers.celery_app:celery_app"
+      - "beat"
+      - "-l"
+      - "INFO"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  martin:
+    logging: *default-logging
+    image: ghcr.io/maplibre/martin:latest
+    env_file: .env
+    network_mode: host
+    restart: unless-stopped
+
+  frontend:
+    logging: *default-logging
+    build:
+      context: ../nexo-frontend
+      # additional_contexts:
+      #   docs: ../nexo-docs
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_PUBLIC_ROOT_DOMAIN: "${VITE_PUBLIC_ROOT_DOMAIN:-localhost}"
+        VITE_SENTRY_DSN: "${VITE_SENTRY_DSN:-}"
+        VITE_SENTRY_RELEASE: "${NEXO_RELEASE:-dev}"
+        VITE_SENTRY_ENVIRONMENT: "${SENTRY_ENVIRONMENT:-production}"
+        VITE_SENTRY_TRACES_SAMPLE_RATE: "${VITE_SENTRY_TRACES_SAMPLE_RATE:-0}"
+    container_name: nexo_frontend_builder
+    volumes:
+      - nexo_static:/app/shared_dist
+    command: sh -c "cp -rv /usr/share/nginx/html/. /app/shared_dist/"
+    restart: "no"
+
+  web:
+    logging: *default-logging
+    image: nginx:1.27-alpine
+    network_mode: host
+    volumes:
+      - nexo_static:/usr/share/nginx/html:ro
+      - ../nexo-frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+      martin:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  nexo_static:

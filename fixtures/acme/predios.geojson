@@ -1,0 +1,930 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-001",
+        "nombre": "Predio 1",
+        "categoria": "residencial",
+        "valor": 101500,
+        "documento": "SINT-001"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.13000000000001,
+              4.55
+            ],
+            [
+              -74.11500000000001,
+              4.55
+            ],
+            [
+              -74.11500000000001,
+              4.5649999999999995
+            ],
+            [
+              -74.13000000000001,
+              4.5649999999999995
+            ],
+            [
+              -74.13000000000001,
+              4.55
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-002",
+        "nombre": "Predio 2",
+        "categoria": "comercial",
+        "valor": 103000,
+        "documento": "SINT-002"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.11,
+              4.55
+            ],
+            [
+              -74.095,
+              4.55
+            ],
+            [
+              -74.095,
+              4.5649999999999995
+            ],
+            [
+              -74.11,
+              4.5649999999999995
+            ],
+            [
+              -74.11,
+              4.55
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-003",
+        "nombre": "Predio 3",
+        "categoria": "residencial",
+        "valor": 104500,
+        "documento": "SINT-003"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.09,
+              4.55
+            ],
+            [
+              -74.075,
+              4.55
+            ],
+            [
+              -74.075,
+              4.5649999999999995
+            ],
+            [
+              -74.09,
+              4.5649999999999995
+            ],
+            [
+              -74.09,
+              4.55
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-004",
+        "nombre": "Predio 4",
+        "categoria": "comercial",
+        "valor": 106000,
+        "documento": "SINT-004"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.07000000000001,
+              4.55
+            ],
+            [
+              -74.055,
+              4.55
+            ],
+            [
+              -74.055,
+              4.5649999999999995
+            ],
+            [
+              -74.07000000000001,
+              4.5649999999999995
+            ],
+            [
+              -74.07000000000001,
+              4.55
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-005",
+        "nombre": "Predio 5",
+        "categoria": "residencial",
+        "valor": 107500,
+        "documento": "SINT-005"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.15,
+              4.569999999999999
+            ],
+            [
+              -74.135,
+              4.569999999999999
+            ],
+            [
+              -74.135,
+              4.584999999999999
+            ],
+            [
+              -74.15,
+              4.584999999999999
+            ],
+            [
+              -74.15,
+              4.569999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-006",
+        "nombre": "Predio 6",
+        "categoria": "comercial",
+        "valor": 109000,
+        "documento": "SINT-006"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.13000000000001,
+              4.569999999999999
+            ],
+            [
+              -74.11500000000001,
+              4.569999999999999
+            ],
+            [
+              -74.11500000000001,
+              4.584999999999999
+            ],
+            [
+              -74.13000000000001,
+              4.584999999999999
+            ],
+            [
+              -74.13000000000001,
+              4.569999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-007",
+        "nombre": "Predio 7",
+        "categoria": "residencial",
+        "valor": 110500,
+        "documento": "SINT-007"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.11,
+              4.569999999999999
+            ],
+            [
+              -74.095,
+              4.569999999999999
+            ],
+            [
+              -74.095,
+              4.584999999999999
+            ],
+            [
+              -74.11,
+              4.584999999999999
+            ],
+            [
+              -74.11,
+              4.569999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-008",
+        "nombre": "Predio 8",
+        "categoria": "comercial",
+        "valor": 112000,
+        "documento": "SINT-008"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.09,
+              4.569999999999999
+            ],
+            [
+              -74.075,
+              4.569999999999999
+            ],
+            [
+              -74.075,
+              4.584999999999999
+            ],
+            [
+              -74.09,
+              4.584999999999999
+            ],
+            [
+              -74.09,
+              4.569999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-009",
+        "nombre": "Predio 9",
+        "categoria": "residencial",
+        "valor": 113500,
+        "documento": "SINT-009"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.07000000000001,
+              4.569999999999999
+            ],
+            [
+              -74.055,
+              4.569999999999999
+            ],
+            [
+              -74.055,
+              4.584999999999999
+            ],
+            [
+              -74.07000000000001,
+              4.584999999999999
+            ],
+            [
+              -74.07000000000001,
+              4.569999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-010",
+        "nombre": "Predio 10",
+        "categoria": "comercial",
+        "valor": 115000,
+        "documento": "SINT-010"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.15,
+              4.59
+            ],
+            [
+              -74.135,
+              4.59
+            ],
+            [
+              -74.135,
+              4.6049999999999995
+            ],
+            [
+              -74.15,
+              4.6049999999999995
+            ],
+            [
+              -74.15,
+              4.59
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-011",
+        "nombre": "Predio 11",
+        "categoria": "residencial",
+        "valor": 116500,
+        "documento": "SINT-011"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.13000000000001,
+              4.59
+            ],
+            [
+              -74.11500000000001,
+              4.59
+            ],
+            [
+              -74.11500000000001,
+              4.6049999999999995
+            ],
+            [
+              -74.13000000000001,
+              4.6049999999999995
+            ],
+            [
+              -74.13000000000001,
+              4.59
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-012",
+        "nombre": "Predio 12",
+        "categoria": "comercial",
+        "valor": 118000,
+        "documento": "SINT-012"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.11,
+              4.59
+            ],
+            [
+              -74.095,
+              4.59
+            ],
+            [
+              -74.095,
+              4.6049999999999995
+            ],
+            [
+              -74.11,
+              4.6049999999999995
+            ],
+            [
+              -74.11,
+              4.59
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-013",
+        "nombre": "Predio 13",
+        "categoria": "residencial",
+        "valor": 119500,
+        "documento": "SINT-013"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.09,
+              4.59
+            ],
+            [
+              -74.075,
+              4.59
+            ],
+            [
+              -74.075,
+              4.6049999999999995
+            ],
+            [
+              -74.09,
+              4.6049999999999995
+            ],
+            [
+              -74.09,
+              4.59
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-014",
+        "nombre": "Predio 14",
+        "categoria": "comercial",
+        "valor": 121000,
+        "documento": "SINT-014"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.07000000000001,
+              4.59
+            ],
+            [
+              -74.055,
+              4.59
+            ],
+            [
+              -74.055,
+              4.6049999999999995
+            ],
+            [
+              -74.07000000000001,
+              4.6049999999999995
+            ],
+            [
+              -74.07000000000001,
+              4.59
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-015",
+        "nombre": "Predio 15",
+        "categoria": "residencial",
+        "valor": 122500,
+        "documento": "SINT-015"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.15,
+              4.609999999999999
+            ],
+            [
+              -74.135,
+              4.609999999999999
+            ],
+            [
+              -74.135,
+              4.624999999999999
+            ],
+            [
+              -74.15,
+              4.624999999999999
+            ],
+            [
+              -74.15,
+              4.609999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-016",
+        "nombre": "Predio 16",
+        "categoria": "comercial",
+        "valor": 124000,
+        "documento": "SINT-016"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.13000000000001,
+              4.609999999999999
+            ],
+            [
+              -74.11500000000001,
+              4.609999999999999
+            ],
+            [
+              -74.11500000000001,
+              4.624999999999999
+            ],
+            [
+              -74.13000000000001,
+              4.624999999999999
+            ],
+            [
+              -74.13000000000001,
+              4.609999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-017",
+        "nombre": "Predio 17",
+        "categoria": "residencial",
+        "valor": 125500,
+        "documento": "SINT-017"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.11,
+              4.609999999999999
+            ],
+            [
+              -74.095,
+              4.609999999999999
+            ],
+            [
+              -74.095,
+              4.624999999999999
+            ],
+            [
+              -74.11,
+              4.624999999999999
+            ],
+            [
+              -74.11,
+              4.609999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-018",
+        "nombre": "Predio 18",
+        "categoria": "comercial",
+        "valor": 127000,
+        "documento": "SINT-018"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.09,
+              4.609999999999999
+            ],
+            [
+              -74.075,
+              4.609999999999999
+            ],
+            [
+              -74.075,
+              4.624999999999999
+            ],
+            [
+              -74.09,
+              4.624999999999999
+            ],
+            [
+              -74.09,
+              4.609999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-019",
+        "nombre": "Predio 19",
+        "categoria": "residencial",
+        "valor": 128500,
+        "documento": "SINT-019"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.07000000000001,
+              4.609999999999999
+            ],
+            [
+              -74.055,
+              4.609999999999999
+            ],
+            [
+              -74.055,
+              4.624999999999999
+            ],
+            [
+              -74.07000000000001,
+              4.624999999999999
+            ],
+            [
+              -74.07000000000001,
+              4.609999999999999
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-020",
+        "nombre": "Predio 20",
+        "categoria": "comercial",
+        "valor": 130000,
+        "documento": "SINT-020"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.15,
+              4.63
+            ],
+            [
+              -74.135,
+              4.63
+            ],
+            [
+              -74.135,
+              4.645
+            ],
+            [
+              -74.15,
+              4.645
+            ],
+            [
+              -74.15,
+              4.63
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-021",
+        "nombre": "Predio 21",
+        "categoria": "residencial",
+        "valor": 131500,
+        "documento": "SINT-021"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.13000000000001,
+              4.63
+            ],
+            [
+              -74.11500000000001,
+              4.63
+            ],
+            [
+              -74.11500000000001,
+              4.645
+            ],
+            [
+              -74.13000000000001,
+              4.645
+            ],
+            [
+              -74.13000000000001,
+              4.63
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-022",
+        "nombre": "Predio 22",
+        "categoria": "comercial",
+        "valor": 133000,
+        "documento": "SINT-022"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.11,
+              4.63
+            ],
+            [
+              -74.095,
+              4.63
+            ],
+            [
+              -74.095,
+              4.645
+            ],
+            [
+              -74.11,
+              4.645
+            ],
+            [
+              -74.11,
+              4.63
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-023",
+        "nombre": "Predio 23",
+        "categoria": "residencial",
+        "valor": 134500,
+        "documento": "SINT-023"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.09,
+              4.63
+            ],
+            [
+              -74.075,
+              4.63
+            ],
+            [
+              -74.075,
+              4.645
+            ],
+            [
+              -74.09,
+              4.645
+            ],
+            [
+              -74.09,
+              4.63
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-024",
+        "nombre": "Predio 24",
+        "categoria": "comercial",
+        "valor": 136000,
+        "documento": "SINT-024"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.07000000000001,
+              4.63
+            ],
+            [
+              -74.055,
+              4.63
+            ],
+            [
+              -74.055,
+              4.645
+            ],
+            [
+              -74.07000000000001,
+              4.645
+            ],
+            [
+              -74.07000000000001,
+              4.63
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo": "PRED-025",
+        "nombre": "Predio 25",
+        "categoria": "residencial",
+        "valor": 137500,
+        "documento": "SINT-025"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.15,
+              4.6499999999999995
+            ],
+            [
+              -74.135,
+              4.6499999999999995
+            ],
+            [
+              -74.135,
+              4.664999999999999
+            ],
+            [
+              -74.15,
+              4.664999999999999
+            ],
+            [
+              -74.15,
+              4.6499999999999995
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

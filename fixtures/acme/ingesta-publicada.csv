@@ -1,0 +1,6 @@
+codigo,nombre,categoria,valor,fecha,documento,correo
+PUB-001,Pub demo 1,rural,1521,2025-02-10,SINT-PUB-001,pub1@example.org
+PUB-002,Pub demo 2,rural,1542,2025-03-10,SINT-PUB-002,pub2@example.org
+PUB-003,Pub demo 3,rural,1563,2025-04-10,SINT-PUB-003,pub3@example.org
+PUB-004,Pub demo 4,rural,1584,2025-05-10,SINT-PUB-004,pub4@example.org
+PUB-005,Pub demo 5,rural,1605,2025-06-10,SINT-PUB-005,pub5@example.org

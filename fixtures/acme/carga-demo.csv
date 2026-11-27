@@ -1,0 +1,11 @@
+codigo,nombre,categoria,valor,fecha,documento,correo
+DEMO-001,Demo demo 1,mixto,1521,2025-02-10,SINT-DEMO-001,demo1@example.org
+DEMO-002,Demo demo 2,mixto,1542,2025-03-10,SINT-DEMO-002,demo2@example.org
+DEMO-003,Demo demo 3,mixto,1563,2025-04-10,SINT-DEMO-003,demo3@example.org
+DEMO-004,Demo demo 4,mixto,1584,2025-05-10,SINT-DEMO-004,demo4@example.org
+DEMO-005,Demo demo 5,mixto,1605,2025-06-10,SINT-DEMO-005,demo5@example.org
+DEMO-006,Demo demo 6,mixto,1626,2025-07-10,SINT-DEMO-006,demo6@example.org
+DEMO-007,Demo demo 7,mixto,1647,2025-08-10,SINT-DEMO-007,demo7@example.org
+DEMO-008,Demo demo 8,mixto,1668,2025-09-10,SINT-DEMO-008,demo8@example.org
+DEMO-009,Demo demo 9,mixto,1689,2025-10-10,SINT-DEMO-009,demo9@example.org
+DEMO-010,Demo demo 10,mixto,1710,2025-11-10,SINT-DEMO-010,demo10@example.org

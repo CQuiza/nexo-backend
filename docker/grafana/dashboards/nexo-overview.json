@@ -1,0 +1,33 @@
+{
+  "title": "NEXO — API y operación",
+  "uid": "nexo-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Requests por ruta",
+      "targets": [{"expr": "sum by (route) (rate(nexo_http_requests_total[5m]))", "legendFormat": "{{route}}"}],
+      "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "Errores 5xx",
+      "targets": [{"expr": "sum(rate(nexo_http_errors_total[5m]))", "legendFormat": "5xx/s"}],
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "p95 de latencia",
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(nexo_http_request_duration_seconds_bucket[5m])))", "legendFormat": "p95"}],
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}
+    },
+    {
+      "type": "timeseries",
+      "title": "Tareas Celery",
+      "targets": [{"expr": "sum by (task, status) (rate(nexo_celery_tasks_total[5m]))", "legendFormat": "{{task}} {{status}}"}],
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}
+    }
+  ]
+}

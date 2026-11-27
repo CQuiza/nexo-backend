@@ -1,0 +1,80 @@
+name: backend-ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: nexo
+          POSTGRES_PASSWORD: nexo
+          POSTGRES_DB: nexo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexo -d nexo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      SECRET_KEY: ci-secret-key-with-at-least-32-characters
+      DATABASE_URL: postgresql+asyncpg://nexo:nexo@127.0.0.1:5432/nexo_test
+      APP_DATABASE_URL: postgresql+asyncpg://nexo_app:nexo_app@127.0.0.1:5432/nexo_test
+      TEST_DATABASE_URL: postgresql+asyncpg://nexo:nexo@127.0.0.1:5432/nexo_test
+      TEST_APP_DATABASE_URL: postgresql+asyncpg://nexo_app:nexo_app@127.0.0.1:5432/nexo_test
+      RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5672/
+      MINIO_ENDPOINT: 127.0.0.1:9000
+      MINIO_ACCESS_KEY: ci
+      MINIO_SECRET_KEY: ci-secret
+      MINIO_BUCKET: nexodev
+      ENVIRONMENT: test
+      LOG_FORMAT: text
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --extra dev
+      - name: Lint
+        run: uv run ruff check .
+      - name: Typecheck
+        run: uv run mypy src/nexo
+      - name: Create app role for RLS
+        run: |
+          uv run python - <<'PY'
+          import asyncio
+          import asyncpg
+
+          async def main():
+              conn = await asyncpg.connect("postgresql://nexo:nexo@127.0.0.1:5432/nexo_test")
+              await conn.execute("""
+              DO $$
+              BEGIN
+                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'nexo_app') THEN
+                  CREATE ROLE nexo_app LOGIN PASSWORD 'nexo_app'
+                    NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+                END IF;
+              END $$;
+              """)
+              await conn.execute("GRANT USAGE ON SCHEMA public TO nexo_app")
+              await conn.execute("GRANT CONNECT ON DATABASE nexo_test TO nexo_app")
+              await conn.close()
+
+          asyncio.run(main())
+          PY
+      - name: Migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+      - name: Tests
+        run: uv run pytest -q
+      - name: Dependency audit
+        run: uv run pip-audit || true

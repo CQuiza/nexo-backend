@@ -1,0 +1,18 @@
+groups:
+  - name: nexo
+    rules:
+      - alert: NexoHighErrorRate
+        expr: sum(rate(nexo_http_errors_total[5m])) > 1
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Tasa de 5xx elevada en NEXO"}
+      - alert: NexoBackupMissing
+        expr: time() - max(nexo_backup_last_success_timestamp_seconds) > 93600
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "No hay backup exitoso en 26 horas"}
+      - alert: NexoQueueStalled
+        expr: sum(rate(nexo_celery_tasks_total{status="FAILURE"}[15m])) > 3
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Fallos repetidos de workers Celery"}
