@@ -282,6 +282,28 @@ async def create_version(
     return VersionResponse.from_domain(version)
 
 
+@router.delete(
+    "/versions/{version_id}",
+    response_model=VersionSummary,
+    summary="Descartar versión en borrador",
+)
+async def discard_draft(
+    version_id: UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_tenant_session),
+    actor: Actor = Depends(catalog_actor),
+) -> VersionSummary:
+    ip, user_agent = client_meta(request)
+    version = await _service(request, session).discard_draft(
+        actor,
+        version_id,
+        request_id=get_request_id(),
+        ip=ip,
+        user_agent=user_agent,
+    )
+    return VersionSummary.from_domain(version)
+
+
 @router.get(
     "/versions/{version_id}",
     response_model=VersionDetailResponse,

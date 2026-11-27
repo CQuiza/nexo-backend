@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import tempfile
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -18,7 +19,9 @@ from nexo.ingestion.infrastructure.http.schemas import (
     JobResponse,
     MappingRequest,
 )
+from nexo.ingestion.infrastructure.models import IngestionJobModel
 from nexo.ingestion.infrastructure.services import IngestionServices
+from nexo.shared.domain.errors import ConflictError, ValidationError
 
 router = APIRouter(prefix="/api/v1/ingestion", tags=["ingestion"])
 
@@ -32,6 +35,19 @@ def _enqueue_parse(job_id: UUID, tenant_id: UUID) -> None:
     from nexo.workers.tasks.ingestion import parse_job_task
 
     parse_job_task.delay(str(job_id), str(tenant_id))
+
+
+async def _mark_failed(
+    request: Request, actor: Actor, job_id: UUID, error: str
+) -> IngestionJobModel:
+    container = get_container(request)
+    async with container.database.session_for_tenant(
+        actor.tenant_id, user_id=actor.user_id, actor_label=actor.email
+    ) as failed_session:
+        service = container.ingestion.service(failed_session)
+        return await service.mark_failed(
+            actor, job_id, error, request_id=get_request_id()
+        )
 
 
 @router.post(
@@ -80,16 +96,29 @@ async def get_job(
     return JobResponse.from_model(job)
 
 
-@router.put("/jobs/{job_id}/upload", summary="Subida directa (solo pruebas)")
-async def upload_memory(
+@router.put("/jobs/{job_id}/upload", summary="Subir archivo por la API")
+async def upload_direct(
     job_id: UUID,
     request: Request,
     session: AsyncSession = Depends(get_tenant_session),
     actor: Actor = Depends(catalog_actor),
-) -> dict[str, str]:
-    body = await request.body()
-    await _service(request, session).store_upload(actor, job_id, body)
-    return {"status": "uploaded"}
+) -> dict[str, str | int]:
+    service = _service(request, session)
+    job = await service.get_job(actor, job_id)
+    if job.status != "queued":
+        raise ConflictError("El job ya no acepta subidas.")
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > job.size_bytes:
+        raise ValidationError("El archivo supera el tamaño declarado.")
+    total = 0
+    with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024) as buffer:
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > job.size_bytes:
+                raise ValidationError("El archivo supera el tamaño declarado.")
+            buffer.write(chunk)
+        await service.store_upload_file(actor, job_id, buffer, total)
+    return {"status": "uploaded", "size_bytes": total}
 
 
 @router.post("/jobs/{job_id}/confirm", response_model=JobResponse, summary="Confirmar subida")
@@ -105,7 +134,16 @@ async def confirm_upload(
     if container.settings.ingestion_sync_processing:
         job = await service.parse_job(job.id, tenant_id=actor.tenant_id)
     else:
-        _enqueue_parse(job.id, actor.tenant_id)
+        await session.commit()
+        try:
+            _enqueue_parse(job.id, actor.tenant_id)
+        except Exception as exc:
+            job = await _mark_failed(
+                request,
+                actor,
+                job.id,
+                f"No se pudo encolar el procesamiento: {exc}",
+            )
     return JobResponse.from_model(job)
 
 
@@ -161,7 +199,16 @@ async def retry_job(
     if container.settings.ingestion_sync_processing:
         job = await service.parse_job(job.id, tenant_id=actor.tenant_id)
     else:
-        _enqueue_parse(job.id, actor.tenant_id)
+        await session.commit()
+        try:
+            _enqueue_parse(job.id, actor.tenant_id)
+        except Exception as exc:
+            job = await _mark_failed(
+                request,
+                actor,
+                job.id,
+                f"No se pudo encolar el procesamiento: {exc}",
+            )
     return JobResponse.from_model(job)
 
 

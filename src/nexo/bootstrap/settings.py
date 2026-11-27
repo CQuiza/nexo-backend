@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     rabbitmq_queues: str = "nexo.ingestion,nexo.notifications,nexo.exports,nexo.maintenance"
 
     minio_endpoint: str
+    minio_public_endpoint: str | None = None
     minio_access_key: SecretStr
     minio_secret_key: SecretStr
     minio_bucket: str = "nexodev"

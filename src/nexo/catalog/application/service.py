@@ -413,6 +413,42 @@ class CatalogService:
         )
         return draft
 
+    async def discard_draft(
+        self,
+        actor: Actor,
+        version_id: UUID,
+        *,
+        request_id: str | None = None,
+        ip: str | None = None,
+        user_agent: str | None = None,
+    ) -> DatasetVersion:
+        version = await self.versions.get(actor.tenant_id, version_id)
+        if version is None:
+            raise NotFoundError("Versión no encontrada.")
+        if version.status != "draft":
+            raise ConflictError("Solo se descarta una versión en borrador.")
+        dataset = await self._load_dataset(actor, version.dataset_id)
+        await self._ensure(actor, "dataset:write", dataset)
+        _ensure_active(dataset)
+        if dataset.current_version_id == version.id:
+            raise ConflictError("No se puede descartar la versión publicada.")
+        await self.versions.delete(version.id)
+        await self._audit(
+            actor,
+            action="dataset_version.discarded",
+            entity_type="dataset_version",
+            entity_id=version.id,
+            before={
+                "dataset_id": str(dataset.id),
+                "version": version.version_number,
+                "status": version.status,
+            },
+            request_id=request_id,
+            ip=ip,
+            user_agent=user_agent,
+        )
+        return version
+
     async def update_schema(
         self,
         actor: Actor,

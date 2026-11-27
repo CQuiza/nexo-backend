@@ -440,6 +440,13 @@ class VersionRepository:
         await self.session.flush()
         return _version(row)
 
+    async def delete(self, version_id: UUID) -> None:
+        row = await self.session.get(DatasetVersionModel, version_id)
+        if row is None:
+            return
+        await self.session.delete(row)
+        await self.session.flush()
+
     async def publish(self, version_id: UUID, published_at: datetime) -> DatasetVersion:
         row = await self.session.get(DatasetVersionModel, version_id)
         if row is None:

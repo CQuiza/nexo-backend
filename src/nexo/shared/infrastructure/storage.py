@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import ClassVar, Protocol
+from typing import Any, BinaryIO, ClassVar, Protocol
 
 import boto3
 from botocore.client import Config
@@ -19,19 +19,41 @@ class ObjectStorage(Protocol):
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None: ...
 
+    def upload_fileobj(self, key: str, fileobj: BinaryIO, *, content_type: str) -> None: ...
+
     def get_bytes(self, key: str) -> bytes: ...
 
     def delete(self, key: str) -> None: ...
 
 
+def _endpoint_url(endpoint: str, *, secure: bool) -> str:
+    if endpoint.startswith(("http://", "https://")):
+        return endpoint
+    return f"{'https' if secure else 'http'}://{endpoint}"
+
+
 class S3Storage:
     def __init__(self, settings: Settings) -> None:
         self.bucket = settings.minio_bucket
-        self.client = boto3.client(
+        self.client = self._build_client(
+            _endpoint_url(settings.minio_endpoint, secure=settings.minio_secure),
+            settings,
+        )
+        public_endpoint = settings.minio_public_endpoint
+        self.public_client = (
+            self._build_client(
+                _endpoint_url(public_endpoint, secure=settings.minio_secure),
+                settings,
+            )
+            if public_endpoint
+            else self.client
+        )
+
+    @staticmethod
+    def _build_client(endpoint_url: str, settings: Settings) -> Any:
+        return boto3.client(
             "s3",
-            endpoint_url=(
-                f"{'https' if settings.minio_secure else 'http'}://{settings.minio_endpoint}"
-            ),
+            endpoint_url=endpoint_url,
             aws_access_key_id=settings.minio_access_key.get_secret_value(),
             aws_secret_access_key=settings.minio_secret_key.get_secret_value(),
             region_name=settings.minio_region,
@@ -39,7 +61,7 @@ class S3Storage:
         )
 
     def presigned_put(self, key: str, *, content_type: str, expires_seconds: int) -> str:
-        return self.client.generate_presigned_url(
+        return self.public_client.generate_presigned_url(
             "put_object",
             Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type},
             ExpiresIn=expires_seconds,
@@ -59,6 +81,14 @@ class S3Storage:
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         self.client.put_object(
             Bucket=self.bucket, Key=key, Body=io.BytesIO(data), ContentType=content_type
+        )
+
+    def upload_fileobj(self, key: str, fileobj: BinaryIO, *, content_type: str) -> None:
+        self.client.upload_fileobj(
+            fileobj,
+            self.bucket,
+            key,
+            ExtraArgs={"ContentType": content_type},
         )
 
     def get_bytes(self, key: str) -> bytes:
@@ -83,6 +113,9 @@ class MemoryStorage:
 
     def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
         self.objects[key] = data
+
+    def upload_fileobj(self, key: str, fileobj: BinaryIO, *, content_type: str) -> None:
+        self.objects[key] = fileobj.read()
 
     def get_bytes(self, key: str) -> bytes:
         return self.objects[key]

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 from dataclasses import dataclass
@@ -31,7 +32,6 @@ from nexo.records.infrastructure.repositories import RecordRepository
 from nexo.shared.domain.clock import Clock
 from nexo.shared.domain.errors import (
     ConflictError,
-    ForbiddenError,
     NotFoundError,
     ValidationError,
 )
@@ -123,16 +123,38 @@ class IngestionService:
         return JobCreated(job=job, upload_url=upload_url, expires_at=expires_at)
 
     async def store_upload(self, actor: Actor, job_id: UUID, data: bytes) -> None:
-        if self.settings.storage_backend != "memory":
-            raise ForbiddenError("La subida directa solo está disponible en modo de prueba.")
-        job = await self._job_for_write(actor, job_id)
-        if job.status != "queued":
-            raise ConflictError("El job ya no acepta subidas.")
+        job = await self._writable_upload(actor, job_id)
         if len(data) == 0:
             raise ValidationError("El archivo está vacío.")
         if len(data) > job.size_bytes:
             raise ValidationError("El archivo supera el tamaño declarado.")
-        self.storage.put_bytes(job.object_key, data, job.content_type)
+        await asyncio.to_thread(
+            self.storage.put_bytes, job.object_key, data, job.content_type
+        )
+
+    async def store_upload_file(
+        self, actor: Actor, job_id: UUID, fileobj: Any, size_bytes: int
+    ) -> None:
+        job = await self._writable_upload(actor, job_id)
+        if size_bytes == 0:
+            raise ValidationError("El archivo está vacío.")
+        if size_bytes > job.size_bytes:
+            raise ValidationError("El archivo supera el tamaño declarado.")
+        fileobj.seek(0)
+        await asyncio.to_thread(
+            self.storage.upload_fileobj,
+            job.object_key,
+            fileobj,
+            content_type=job.content_type,
+        )
+
+    async def _writable_upload(self, actor: Actor, job_id: UUID) -> IngestionJobModel:
+        job = await self._job_for_write(actor, job_id)
+        if job.status != "queued":
+            raise ConflictError("El job ya no acepta subidas.")
+        if not job.object_key:
+            raise ConflictError("El job no tiene una ruta de almacenamiento.")
+        return job
 
     async def confirm_upload(
         self, actor: Actor, job_id: UUID, *, request_id: str | None = None
@@ -347,6 +369,20 @@ class IngestionService:
             raise ConflictError("Solo se reintentan jobs fallidos o cancelados.")
         await self.jobs.update(job, status="queued", error=None)
         await self._audit(actor, action="ingestion.retried", job_id=job.id)
+        return job
+
+    async def mark_failed(
+        self, actor: Actor, job_id: UUID, error: str, *, request_id: str | None = None
+    ) -> IngestionJobModel:
+        job = await self._job_for_write(actor, job_id)
+        await self.jobs.update(job, status="failed", error=error[:2000])
+        await self._audit(
+            actor,
+            action="ingestion.failed",
+            job_id=job.id,
+            after={"error": error[:500]},
+            request_id=request_id,
+        )
         return job
 
     async def cleanup_expired(self, *, limit: int = 100) -> int:

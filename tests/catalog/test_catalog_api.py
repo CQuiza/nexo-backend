@@ -353,3 +353,43 @@ async def test_categories_crud(api: AsyncClient, owner_db: Database, settings, t
         json={"key": "territorio", "name": "Otra"},
     )
     assert duplicate.status_code == 409
+
+
+async def test_discard_draft_version(
+    api: AsyncClient, owner_db: Database, settings, tenant
+) -> None:
+    token, _user, _membership = await create_admin(owner_db, settings, tenant)
+    headers = tenant_headers(token)
+    created = await _create_dataset(api, headers, slug="borrador-descartable")
+    dataset_id = created["dataset"]["id"]
+    draft = created["draft_version"]
+
+    discarded = await api.delete(f"/api/v1/catalog/versions/{draft['id']}", headers=headers)
+    assert discarded.status_code == 200, discarded.text
+    assert discarded.json()["status"] == "draft"
+
+    detail = await api.get(f"/api/v1/catalog/datasets/{dataset_id}", headers=headers)
+    assert detail.status_code == 200
+    assert detail.json()["draft"] is None
+    assert detail.json()["published"] is None
+
+    recreated = await api.post(
+        f"/api/v1/catalog/datasets/{dataset_id}/versions", headers=headers, json={}
+    )
+    assert recreated.status_code == 201, recreated.text
+    assert recreated.json()["status"] == "draft"
+
+    saved = await api.put(
+        f"/api/v1/catalog/versions/{recreated.json()['id']}/schema",
+        headers=headers,
+        json={"schema": VALID_SCHEMA},
+    )
+    assert saved.status_code == 200, saved.text
+    published = await api.post(
+        f"/api/v1/catalog/versions/{recreated.json()['id']}/publish", headers=headers
+    )
+    assert published.status_code == 200, published.text
+    blocked = await api.delete(
+        f"/api/v1/catalog/versions/{recreated.json()['id']}", headers=headers
+    )
+    assert blocked.status_code == 409
