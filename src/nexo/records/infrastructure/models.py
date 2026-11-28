@@ -25,7 +25,7 @@ class GeometryType(UserDefinedType[Any]):
     cache_ok = True
 
     def get_col_spec(self, **_: Any) -> str:
-        return "geometry(Geometry,4326)"
+        return "geometry"
 
 
 class TsVectorType(UserDefinedType[Any]):

@@ -158,6 +158,7 @@ class DatasetFieldModel(Base):
     relation: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     style: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     geo_role: Mapped[str | None] = mapped_column(String(20))
+    dimension: Mapped[str] = mapped_column(String(10), nullable=False, default="2d")
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     default_value: Mapped[Any] = mapped_column(JSONB)
     help_text: Mapped[str] = mapped_column(Text, nullable=False, default="")

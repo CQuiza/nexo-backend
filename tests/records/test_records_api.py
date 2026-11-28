@@ -412,3 +412,50 @@ async def test_revisions_are_append_only(
         ) as session:
             await session.execute(update(RecordRevisionModel).values(operation="hacked"))
             await session.flush()
+
+
+async def test_3d_geometry_is_stored_and_dimension_mismatch_is_rejected(
+    api: AsyncClient, owner_db: Database, settings, tenant
+) -> None:
+    token, _user, _membership = await create_admin(owner_db, settings, tenant)
+    schema = copy.deepcopy(BASE_SCHEMA)
+    schema["fields"][-1]["dimension"] = "3d"
+    dataset = await publish_dataset(api, token, slug="predios-3d", schema=schema)
+    headers = tenant_headers(token)
+    point_3d = {"type": "Point", "coordinates": [-74.1, 4.6, 2550.4]}
+
+    created = await api.post(
+        f"/api/v1/catalog/datasets/{dataset['id']}/records",
+        headers=headers,
+        json={
+            "attributes": {
+                "codigo": "P-3D",
+                "nombre": "Predio 3D",
+                "habitantes": 10,
+                "categoria": "urbano",
+                "documento": "DOC-3D",
+                "fecha": "2024-01-15",
+            },
+            "geometry": point_3d,
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["geometry"]["coordinates"] == point_3d["coordinates"]
+
+    mismatch = await api.post(
+        f"/api/v1/catalog/datasets/{dataset['id']}/records",
+        headers=headers,
+        json={
+            "attributes": {
+                "codigo": "P-2D",
+                "nombre": "Predio 2D",
+                "habitantes": 10,
+                "categoria": "urbano",
+                "documento": "DOC-2D",
+                "fecha": "2024-01-15",
+            },
+            "geometry": {"type": "Point", "coordinates": [-74.1, 4.6]},
+        },
+    )
+    assert mismatch.status_code == 422
+    assert "geometry_dimension" in mismatch.text

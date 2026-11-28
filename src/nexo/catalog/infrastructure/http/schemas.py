@@ -164,6 +164,7 @@ class FieldResponse(BaseModel):
     relation: dict[str, Any] | None
     style: dict[str, Any] | None
     geo_role: str | None
+    dimension: str
     position: int
     default_value: Any
     help_text: str
@@ -188,6 +189,7 @@ class FieldResponse(BaseModel):
             relation=field.relation,
             style=field.style,
             geo_role=field.geo_role,
+            dimension=field.dimension,
             position=field.position,
             default_value=field.default_value,
             help_text=field.help_text,

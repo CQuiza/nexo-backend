@@ -81,6 +81,7 @@ class DatasetField:
     relation: dict[str, Any] | None = None
     style: dict[str, Any] | None = None
     geo_role: str | None = None
+    dimension: str = "2d"
     position: int = 0
     default_value: Any = None
     help_text: str = ""

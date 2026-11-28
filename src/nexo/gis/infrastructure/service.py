@@ -211,7 +211,9 @@ class GISService:
         columns.append(
             func.ST_AsMVTGeom(
                 func.ST_Transform(
-                    func.ST_SimplifyPreserveTopology(RecordModel.geometry, tolerance),
+                    func.ST_SimplifyPreserveTopology(
+                        func.ST_Force2D(RecordModel.geometry), tolerance
+                    ),
                     3857,
                 ),
                 func.ST_TileEnvelope(z, x, y),

@@ -29,6 +29,7 @@ from nexo.shared.domain.errors import (
     NotFoundError,
     ValidationError,
 )
+from nexo.shared.domain.geometry import geometry_dimension, schema_geometry_dimension
 from nexo.shared.infrastructure.db import Database
 from nexo.shared.infrastructure.outbox import OutboxRepository
 from nexo.shared.infrastructure.rate_limit import RedisCache
@@ -567,6 +568,14 @@ class GovernanceService:
                 )
                 applied += 1
                 continue
+            if row.geometry is not None:
+                expected_dimension = schema_geometry_dimension(schema)
+                actual_dimension = geometry_dimension(row.geometry)
+                if actual_dimension and actual_dimension != expected_dimension:
+                    raise ValidationError(
+                        f"La fila {row.row_number} tiene geometría {actual_dimension}D "
+                        f"y el esquema espera {expected_dimension}D."
+                    )
             if existing is not None and row.operation == "insert":
                 raise ConflictError(f"La clave '{key}' ya existe en la versión base.")
             if existing is not None:

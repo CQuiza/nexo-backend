@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
+from nexo.shared.domain.geometry import GEO_DIMENSIONS
+
 FIELD_TYPES: frozenset[str] = frozenset(
     {
         "string",
@@ -189,6 +191,23 @@ def validate_schema(
                         path, "invalid_geo_role", "Un campo geo requiere geo_role válido."
                     )
                 )
+            dimension = str(field.get("dimension") or "2d").lower()
+            if dimension not in GEO_DIMENSIONS:
+                issues.append(
+                    ValidationIssue(
+                        path,
+                        "invalid_geo_dimension",
+                        "La dimensión de un campo geo debe ser 2d o 3d.",
+                    )
+                )
+        elif field.get("dimension") not in (None, ""):
+            issues.append(
+                ValidationIssue(
+                    path,
+                    "unexpected_geo_dimension",
+                    "Solo un campo geo puede definir dimensión.",
+                )
+            )
 
         is_public = bool(field.get("is_public", False))
         masking = str(field.get("masking") or "none")
@@ -570,6 +589,7 @@ def public_schema(schema: dict[str, Any]) -> dict[str, Any]:
                 "type": field["type"],
                 "masking": field.get("masking") or "none",
                 "geo_role": field.get("geo_role"),
+                "dimension": field.get("dimension") or "2d",
                 "options": field.get("options") or [],
             }
         )

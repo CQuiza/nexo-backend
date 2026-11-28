@@ -8,6 +8,8 @@ from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
+from nexo.shared.domain.geometry import geometry_dimension, schema_geometry_dimension
+
 
 @dataclass(frozen=True)
 class FieldIssue:
@@ -143,12 +145,11 @@ def validate_record(
                 FieldIssue(str(key), "unknown_field", "El campo no existe en el esquema.")
             )
 
-    has_geo = False
+    geo_field = next((field for field in fields if field.get("type") == "geo"), None)
     for field in fields:
         name = str(field["name"])
         field_type = str(field["type"])
         if field_type == "geo":
-            has_geo = True
             if field.get("required") and geometry is None:
                 issues.append(FieldIssue(name, "required", "La geometría es obligatoria."))
             continue
@@ -181,8 +182,22 @@ def validate_record(
         issues.extend(_validate_rules(field, value, attributes))
         normalized[name] = value
 
-    if geometry is not None and not has_geo:
-        issues.append(FieldIssue("geometry", "unexpected", "El dataset no tiene campo geometría."))
+    if geometry is not None:
+        if geo_field is None:
+            issues.append(
+                FieldIssue("geometry", "unexpected", "El dataset no tiene campo geometría.")
+            )
+        else:
+            expected = schema_geometry_dimension(schema)
+            actual = geometry_dimension(geometry)
+            if actual and actual != expected:
+                issues.append(
+                    FieldIssue(
+                        str(geo_field["name"]),
+                        "geometry_dimension",
+                        f"El esquema espera geometría {expected}D y el dato tiene {actual}D.",
+                    )
+                )
     return normalized, issues
 
 

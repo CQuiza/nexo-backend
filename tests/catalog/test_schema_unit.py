@@ -163,3 +163,26 @@ def test_schema_hash_is_stable() -> None:
     changed = copy.deepcopy(VALID_SCHEMA)
     changed["fields"][0]["label"] = "Otro"
     assert schema_hash(VALID_SCHEMA) != schema_hash(changed)
+
+
+def test_geo_dimension_validation() -> None:
+    schema = copy.deepcopy(VALID_SCHEMA)
+    schema["fields"].append(
+        {
+            "name": "geom",
+            "label": "Geometría",
+            "type": "geo",
+            "geo_role": "point",
+            "dimension": "3d",
+        }
+    )
+    assert validate_schema(schema) == []
+
+    schema["fields"][-1]["dimension"] = "any"
+    codes = {issue.code for issue in validate_schema(schema)}
+    assert "invalid_geo_dimension" in codes
+
+    schema["fields"][-1]["dimension"] = "2d"
+    schema["fields"][0]["dimension"] = "2d"
+    codes = {issue.code for issue in validate_schema(schema)}
+    assert "unexpected_geo_dimension" in codes

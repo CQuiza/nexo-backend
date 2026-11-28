@@ -281,3 +281,46 @@ async def test_job_is_tenant_isolated(
     async with owner_db.session(RequestContext(is_platform_admin=True)) as session:
         stored = await session.get(IngestionJobModel, job["id"])
         assert stored is not None
+
+
+async def test_3d_geometry_ingestion_and_dimension_validation(
+    api: AsyncClient, owner_db: Database, settings, tenant
+) -> None:
+    import copy
+
+    from tests.records.helpers import BASE_SCHEMA
+
+    token, _user, _membership = await create_admin(owner_db, settings, tenant)
+    schema = copy.deepcopy(BASE_SCHEMA)
+    schema["fields"][-1]["dimension"] = "3d"
+    dataset = await publish_dataset(api, token, slug="ingesta-3d", schema=schema)
+    headers = tenant_headers(token)
+
+    content_3d = (
+        "codigo,nombre,habitantes,categoria,documento,fecha,geom\n"
+        'C-3D,Uno,10,urbano,DOC-1,2024-01-01,"POINT Z (-74.1 4.6 2500)"\n'
+    )
+    job_3d = await _upload_csv(api, token, dataset["id"], content_3d)
+    assert job_3d["mapping"]["geometry"] == "geom"
+    validated_3d = await api.put(
+        f"/api/v1/ingestion/jobs/{job_3d['id']}/mapping",
+        headers=headers,
+        json={"mapping": job_3d["mapping"]},
+    )
+    assert validated_3d.status_code == 200, validated_3d.text
+    assert validated_3d.json()["stats"]["valid"] == 1
+
+    content_2d = (
+        "codigo,nombre,habitantes,categoria,documento,fecha,geom\n"
+        'C-2D,Dos,10,urbano,DOC-2,2024-01-02,"POINT (-74.1 4.6)"\n'
+    )
+    job_2d = await _upload_csv(api, token, dataset["id"], content_2d)
+    validated_2d = await api.put(
+        f"/api/v1/ingestion/jobs/{job_2d['id']}/mapping",
+        headers=headers,
+        json={"mapping": job_2d["mapping"]},
+    )
+    assert validated_2d.status_code == 200, validated_2d.text
+    assert validated_2d.json()["stats"]["invalid"] == 1
+    errors = await api.get(f"/api/v1/ingestion/jobs/{job_2d['id']}/errors.csv", headers=headers)
+    assert "geometría 3D" in errors.text and "dato tiene 2D" in errors.text
