@@ -89,6 +89,12 @@ class RateLimitError(NexoError):
     title = "Demasiadas solicitudes"
 
 
+class UpstreamError(NexoError):
+    code = "upstream-error"
+    status_code = 502
+    title = "Servicio externo no disponible"
+
+
 class TenantNotResolvedError(NotFoundError):
     code = "tenant-not-resolved"
     title = "Tenant no resuelto"

@@ -47,6 +47,7 @@ from nexo.shared.domain.errors import (
     ForbiddenError,
     NexoError,
     NotFoundError,
+    UpstreamError,
     ValidationError,
 )
 from nexo.shared.domain.pagination import PageParams
@@ -539,13 +540,27 @@ class GISService:
 
     async def wms_capabilities(self, url: str) -> tuple[str, bytes]:
         await self._validate_wms(url)
-        _url, content, content_type = await safe_get(url, max_bytes=5 * 1024**2, timeout=15)
+        _url, content, content_type = await self._wms_get(
+            url, max_bytes=5 * 1024**2, timeout=15
+        )
         return content_type or "application/xml", content
 
     async def wms_proxy(self, url: str) -> tuple[str, bytes]:
         await self._validate_wms(url)
-        _url, content, content_type = await safe_get(url, max_bytes=20 * 1024**2, timeout=20)
+        _url, content, content_type = await self._wms_get(
+            url, max_bytes=20 * 1024**2, timeout=20
+        )
         return content_type or "application/octet-stream", content
+
+    async def _wms_get(
+        self, url: str, *, max_bytes: int, timeout: float
+    ) -> tuple[str, bytes, str]:
+        try:
+            return await safe_get(url, max_bytes=max_bytes, timeout=timeout)
+        except ValidationError as exc:
+            if str(exc).startswith("El origen respondió"):
+                raise UpstreamError(str(exc)) from exc
+            raise
 
     async def _validate_wms(self, url: str) -> None:
         await validate_public_url(url)
