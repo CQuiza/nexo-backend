@@ -75,6 +75,28 @@ class RecordRepository:
         row = (await self.session.execute(stmt)).first()
         return _row_to_record(row) if row else None
 
+    async def geometry_extent(
+        self, tenant_id: UUID, dataset_id: UUID
+    ) -> list[float] | None:
+        row = (
+            await self.session.execute(
+                select(
+                    func.ST_XMin(func.ST_Extent(RecordModel.geometry)).label("minx"),
+                    func.ST_YMin(func.ST_Extent(RecordModel.geometry)).label("miny"),
+                    func.ST_XMax(func.ST_Extent(RecordModel.geometry)).label("maxx"),
+                    func.ST_YMax(func.ST_Extent(RecordModel.geometry)).label("maxy"),
+                ).where(
+                    RecordModel.tenant_id == tenant_id,
+                    RecordModel.dataset_id == dataset_id,
+                    RecordModel.is_deleted.is_(False),
+                    RecordModel.geometry.is_not(None),
+                )
+            )
+        ).one()
+        if row.minx is None or row.miny is None or row.maxx is None or row.maxy is None:
+            return None
+        return [float(row.minx), float(row.miny), float(row.maxx), float(row.maxy)]
+
     async def find_by_key(self, tenant_id: UUID, dataset_id: UUID, key: str) -> RecordData | None:
         row = (
             await self.session.execute(

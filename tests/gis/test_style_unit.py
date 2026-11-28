@@ -98,6 +98,7 @@ def test_style_builds_symbol_labels_and_safe_defaults() -> None:
     )
     types = [layer["type"] for layer in payload["layers"]]
     assert types == ["circle", "symbol"]
+    assert all(layer["source-layer"] == "layer" for layer in payload["layers"])
     assert payload["opacity"] == 0.8
     assert payload["legend"] == [{"label": "urbano", "color": "#ff0000"}]
     assert all(field["name"] != "documento" for field in payload["popup_fields"])

@@ -98,6 +98,7 @@ class GISService:
                     fields=fields,
                     tiles_url=self._tiles_url(dataset.id, token),
                     token=token,
+                    bbox=await self.records.geometry_extent(actor.tenant_id, dataset.id),
                 )
             )
         return layers
@@ -122,6 +123,7 @@ class GISService:
                     fields=fields,
                     tiles_url=self._tiles_url(dataset.id, None),
                     token=None,
+                    bbox=await self.records.geometry_extent(tenant_id, dataset.id),
                 )
             )
         return layers
@@ -142,6 +144,7 @@ class GISService:
             fields=fields,
             tiles_url=self._tiles_url(dataset.id, layer_token),
             token=layer_token,
+            bbox=await self.records.geometry_extent(tenant_id, dataset.id),
         )
 
     async def issue_token(self, actor: Actor, dataset_id: UUID) -> dict[str, Any]:

@@ -55,6 +55,7 @@ def build_style(
     fields: list[DatasetField],
     tiles_url: str,
     token: str | None,
+    bbox: list[float] | None = None,
 ) -> dict[str, Any]:
     geo = geo_field(fields)
     kind = layer_kind(geo.geo_role if geo else None)
@@ -107,6 +108,7 @@ def build_style(
                 "id": f"{dataset.slug}-points",
                 "type": "circle",
                 "source": source,
+                "source-layer": "layer",
                 "paint": {
                     "circle-color": color_expression,
                     "circle-opacity": opacity,
@@ -122,6 +124,7 @@ def build_style(
                 "id": f"{dataset.slug}-line",
                 "type": "line",
                 "source": source,
+                "source-layer": "layer",
                 "paint": {
                     "line-color": color_expression,
                     "line-opacity": opacity,
@@ -135,6 +138,7 @@ def build_style(
                 "id": f"{dataset.slug}-fill",
                 "type": "fill",
                 "source": source,
+                "source-layer": "layer",
                 "paint": {
                     "fill-color": color_expression,
                     "fill-opacity": opacity,
@@ -146,6 +150,7 @@ def build_style(
                 "id": f"{dataset.slug}-outline",
                 "type": "line",
                 "source": source,
+                "source-layer": "layer",
                 "paint": {"line-color": color, "line-opacity": 0.9, "line-width": 1},
             }
         )
@@ -155,6 +160,7 @@ def build_style(
                 "id": f"{dataset.slug}-labels",
                 "type": "symbol",
                 "source": source,
+                "source-layer": "layer",
                 "layout": {
                     "text-field": ["get", label.name],
                     "text-font": ["Open Sans Regular"],
@@ -193,6 +199,7 @@ def build_style(
         "geometry_type": kind,
         "tiles_url": tiles_url,
         "token": token,
+        "bbox": bbox,
         "layers": layers,
         "legend": legend,
         "popup_fields": [
