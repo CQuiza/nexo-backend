@@ -121,8 +121,6 @@ async def fetch_url(
 ) -> FetchResult:
     url = str(config["url"])
     headers = _auth_headers(config, secrets)
-    if secrets.get("token") and "Authorization" not in headers:
-        headers["Authorization"] = f"Bearer {secrets['token']}"
     _final, content, content_type = await safe_get(url, headers=headers, max_bytes=max_bytes)
     filename = str(config.get("filename") or Path(urlsplit(url).path).name or "archivo.dat")
     fmt = str(config.get("format") or "")

@@ -104,6 +104,23 @@ async def test_fetch_url_uses_parser(monkeypatch) -> None:
     assert result.rows[0].values["codigo"] == "C-1"
 
 
+async def test_fetch_url_ignores_token_when_auth_none(monkeypatch) -> None:
+    captured: dict[str, str] = {}
+
+    async def fake_get(url, *, headers=None, max_bytes=0, timeout=0):
+        captured.update(headers or {})
+        return url, b"codigo,nombre\nC-1,Bogota\n", "text/csv"
+
+    monkeypatch.setattr(remote, "safe_get", fake_get)
+    result = await fetch_url(
+        {"url": "https://example.com/datos.csv", "auth_type": "none"},
+        {"token": "stale-token"},
+        max_rows=100,
+    )
+    assert result.rows[0].values["codigo"] == "C-1"
+    assert "Authorization" not in captured
+
+
 async def test_fetch_sql_postgres() -> None:
     url = get_test_env("TEST_DATABASE_URL").replace("postgresql+asyncpg://", "postgresql://")
     if not url:
