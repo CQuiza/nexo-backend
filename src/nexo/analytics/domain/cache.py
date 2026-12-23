@@ -5,8 +5,6 @@ import json
 from typing import Any
 from uuid import UUID
 
-from nexo.analytics.domain.config import WidgetConfig
-
 
 def cache_key(
     *,
@@ -14,18 +12,21 @@ def cache_key(
     dataset_id: UUID,
     version_id: UUID,
     widget_type: str,
-    config: WidgetConfig,
+    config: Any,
     title: str = "",
     filters: list[str] | None = None,
+    extra_versions: list[str] | None = None,
 ) -> str:
+    config_payload = config.to_dict() if hasattr(config, "to_dict") else config
     payload = {
         "tenant": str(tenant_id),
         "dataset": str(dataset_id),
         "version": str(version_id),
         "type": widget_type,
         "title": title,
-        "config": config.to_dict(),
+        "config": config_payload,
         "filters": sorted(filters or []),
+        "extra_versions": sorted(extra_versions or []),
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(encoded).hexdigest()

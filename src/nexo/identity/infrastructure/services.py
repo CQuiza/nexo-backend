@@ -81,5 +81,6 @@ class IdentityServices:
             clock=SystemClock(),
             config=self.config,
             frontend_url=self.settings.frontend_url,
+            public_root_domain=self.settings.public_root_domain,
             return_dev_tokens=self.settings.return_dev_tokens,
         )

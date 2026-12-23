@@ -6,7 +6,7 @@ from typing import Any
 from nexo.records.infrastructure.query import parse_filters
 from nexo.shared.domain.errors import ValidationError
 
-WIDGET_TYPES = frozenset({"kpi", "bar", "line", "pie", "table"})
+WIDGET_TYPES = frozenset({"kpi", "bar", "line", "pie", "table", "map"})
 AGGREGATIONS = frozenset({"count", "count_distinct", "sum", "avg", "min", "max"})
 NUMERIC_AGGREGATIONS = frozenset({"sum", "avg"})
 BUCKETS = frozenset({"day", "week", "month"})

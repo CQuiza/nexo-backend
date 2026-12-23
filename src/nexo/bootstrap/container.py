@@ -13,6 +13,7 @@ from nexo.bootstrap.logging import get_request_id
 from nexo.bootstrap.settings import Settings
 from nexo.catalog.infrastructure.services import CatalogServices
 from nexo.connectors.infrastructure.services import ConnectorsServices
+from nexo.explorer.infrastructure.services import ExplorerServices
 from nexo.gis.infrastructure.services import GISServices
 from nexo.governance.infrastructure.services import GovernanceServices
 from nexo.identity.infrastructure.services import IdentityServices
@@ -43,6 +44,7 @@ class Container:
     connectors: ConnectorsServices
     governance: GovernanceServices
     gis: GISServices
+    explorer: ExplorerServices
     analytics: AnalyticsServices
     notifications: NotificationServices
 
@@ -80,6 +82,7 @@ class Container:
             connectors=ConnectorsServices.build(settings),
             governance=GovernanceServices.build(settings, cache=cache),
             gis=GISServices.build(settings),
+            explorer=ExplorerServices.build(settings, cache=cache),
             analytics=AnalyticsServices.build(settings, cache=cache),
             notifications=NotificationServices.build(settings),
         )

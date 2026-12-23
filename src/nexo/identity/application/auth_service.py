@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from nexo.bootstrap.logging import get_logger
+from nexo.identity.application.links import tenant_link
 from nexo.identity.application.ports import (
     ApiKeyRepositoryPort,
     AuditPort,
@@ -93,6 +94,7 @@ class AuthService:
         config: security.SecurityConfig,
         frontend_url: str,
         return_dev_tokens: bool,
+        public_root_domain: str = "",
     ) -> None:
         self.users = users
         self.memberships = memberships
@@ -106,6 +108,7 @@ class AuthService:
         self.clock = clock
         self.config = config
         self.frontend_url = frontend_url.rstrip("/")
+        self.public_root_domain = public_root_domain
         self.return_dev_tokens = return_dev_tokens
 
     async def login_tenant(
@@ -874,6 +877,8 @@ class AuthService:
         *,
         tenant_id: UUID,
         tenant_name: str,
+        tenant_slug: str,
+        tenant_domain: str | None = None,
         email: str,
         is_org_admin: bool,
         invited_by: UUID,
@@ -903,7 +908,13 @@ class AuthService:
             invited_by=invited_by,
         )
         await self.invitations.add(invitation)
-        url = f"{self.frontend_url}/invitaciones/{raw}"
+        url = tenant_link(
+            frontend_url=self.frontend_url,
+            public_root_domain=self.public_root_domain,
+            tenant_slug=tenant_slug,
+            tenant_domain=tenant_domain,
+            path=f"invitaciones/{raw}",
+        )
         await self.email.send_invitation(
             to=normalized,
             tenant_name=tenant_name,
@@ -1001,6 +1012,8 @@ class AuthService:
         self,
         *,
         email: str,
+        tenant_slug: str | None = None,
+        tenant_domain: str | None = None,
         request_id: str | None,
         ip: str | None,
         user_agent: str | None,
@@ -1016,7 +1029,13 @@ class AuthService:
             expires_at=self.clock.now() + timedelta(minutes=self.config.password_reset_minutes),
         )
         await self.password_resets.add(reset)
-        url = f"{self.frontend_url}/recuperar/{raw}"
+        url = tenant_link(
+            frontend_url=self.frontend_url,
+            public_root_domain=self.public_root_domain,
+            tenant_slug=tenant_slug,
+            tenant_domain=tenant_domain,
+            path=f"recuperar/{raw}",
+        )
         await self.email.send_password_reset(
             to=user.email,
             url=url,

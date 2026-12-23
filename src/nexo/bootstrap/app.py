@@ -29,6 +29,10 @@ from nexo.bootstrap.settings import Settings, get_settings
 from nexo.catalog.infrastructure.http.catalog import public_router as public_catalog_router
 from nexo.catalog.infrastructure.http.catalog import router as catalog_router
 from nexo.connectors.infrastructure.http.connectors import router as connectors_router
+from nexo.explorer.infrastructure.http.explorer import router as explorer_router
+from nexo.explorer.infrastructure.http.public import (
+    public_router as public_explorer_router,
+)
 from nexo.gis.infrastructure.http.gis import public_router as public_gis_router
 from nexo.gis.infrastructure.http.gis import router as gis_router
 from nexo.governance.infrastructure.http.governance import router as governance_router
@@ -115,6 +119,8 @@ def create_app(
     app.include_router(governance_router)
     app.include_router(gis_router)
     app.include_router(public_gis_router)
+    app.include_router(explorer_router)
+    app.include_router(public_explorer_router)
     app.include_router(analytics_router)
     app.include_router(public_analytics_router)
     app.include_router(publication_router)

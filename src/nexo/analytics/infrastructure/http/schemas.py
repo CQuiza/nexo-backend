@@ -25,7 +25,7 @@ class DashboardUpdate(BaseModel):
 
 
 class WidgetCreate(BaseModel):
-    type: Literal["kpi", "bar", "line", "pie", "table"]
+    type: Literal["kpi", "bar", "line", "pie", "table", "map"]
     title: str = Field(min_length=1, max_length=200)
     dataset_id: UUID
     config: dict[str, Any] = Field(default_factory=dict)
@@ -40,7 +40,7 @@ class WidgetUpdate(BaseModel):
 
 class PreviewRequest(BaseModel):
     dataset_id: UUID
-    type: Literal["kpi", "bar", "line", "pie", "table"]
+    type: Literal["kpi", "bar", "line", "pie", "table", "map"]
     config: dict[str, Any] = Field(default_factory=dict)
     filters: list[str] = Field(default_factory=list, max_length=10)
 

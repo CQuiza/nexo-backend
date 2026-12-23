@@ -99,7 +99,9 @@ def render_dashboard_pdf(
         _text(page.commands, MARGIN + 8, page.y - 8, str(widget.get("title") or "Widget"), 12)
         page.y -= 38
         kind = str(widget.get("type") or "")
-        if kind == "kpi":
+        if kind == "map":
+            _map_summary(page, ensure, widget)
+        elif kind == "kpi":
             value = widget.get("value")
             _text(page.commands, MARGIN + 8, page.y, value if value is not None else "—", 22)
             page.y -= 28
@@ -142,9 +144,78 @@ def render_dashboard_pdf(
     return _pdf_bytes(pages)
 
 
+def _map_summary(page: _Page, ensure: Any, widget: dict[str, Any]) -> None:
+    map_data = widget.get("map") or {}
+    analysis = map_data.get("analysis") or {}
+    dataset = map_data.get("dataset") or {}
+    _text(
+        page.commands,
+        MARGIN + 8,
+        page.y,
+        f"Mapa temático: {dataset.get('name') or 'Dataset'} v{dataset.get('version') or ''}",
+        10,
+    )
+    page.y -= LINE_HEIGHT
+    field_label = (analysis.get("fields") or [{}])[0].get("label")
+    if field_label:
+        _text(page.commands, MARGIN + 8, page.y, f"Campo: {field_label}", 9)
+        page.y -= 12
+    classification = analysis.get("classification") or {}
+    kind = str(classification.get("type") or "")
+    entries: list[str] = []
+    if kind == "stepped":
+        stats = analysis.get("stats") or {}
+        for item in classification.get("classes") or []:
+            lower = item.get("lower")
+            upper = item.get("upper")
+            if lower is None and upper is None:
+                minimum = stats.get("min")
+                maximum = stats.get("max")
+                label = (
+                    str(minimum)
+                    if minimum == maximum
+                    else f"{minimum} - {maximum}"
+                )
+            elif lower is None:
+                label = f"< {upper}"
+            elif upper is None:
+                label = f">= {lower}"
+            else:
+                label = f"{lower} - {upper}"
+            entries.append(f"{label} ({item.get('count', 0)})")
+    elif kind == "categorical":
+        entries = [
+            f"{item.get('label')} ({item.get('count', 0)})"
+            for item in classification.get("categories") or []
+        ]
+    elif kind == "bivariate":
+        entries = [
+            f"X{int(item.get('ix', 0)) + 1} Y{int(item.get('iy', 0)) + 1} "
+            f"({item.get('count', 0)})"
+            for item in classification.get("matrix") or []
+        ]
+    elif kind in {"continuous", "proportional"}:
+        entries = [f"{classification.get('min')} - {classification.get('max')}"]
+    elif kind == "heatmap":
+        entries = ["Densidad relativa"]
+    for entry in entries[:10]:
+        ensure(14)
+        _text(page.commands, MARGIN + 8, page.y, entry, 8)
+        page.y -= 12
+    no_data = analysis.get("no_data") or {}
+    ensure(16)
+    _text(
+        page.commands,
+        MARGIN + 8,
+        page.y,
+        f"Sin dato: {no_data.get('count', 0)} · vista interactiva y PNG/PDF en la web.",
+        8,
+    )
+    page.y -= LINE_HEIGHT
+
+
 def _pdf_bytes(pages: list[_Page]) -> bytes:
     objects: list[bytes] = [b""]
-    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
     page_ids = [4 + index * 2 for index in range(len(pages))]
     kids = " ".join(f"{page_id} 0 R" for page_id in page_ids)
     objects.append(f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode())

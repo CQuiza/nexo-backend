@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     gis_tile_token_ttl_minutes: int = 30
     gis_wms_allowlist: str = ""
 
+    explorer_cache_ttl_seconds: int = 300
+    explorer_jenks_exact_max_values: int = 10_000
+
     analytics_cache_ttl_seconds: int = 300
     analytics_sync_exports: bool = False
     analytics_export_expire_hours: int = 24

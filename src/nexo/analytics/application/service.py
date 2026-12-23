@@ -29,6 +29,10 @@ from nexo.bootstrap.metrics import EXPORT_JOBS
 from nexo.bootstrap.settings import Settings
 from nexo.catalog.domain.models import Dataset, DatasetVersion
 from nexo.catalog.infrastructure.repositories import DatasetRepository, VersionRepository
+from nexo.explorer.application.service import ExplorerService
+from nexo.explorer.application.widget_service import build_map_widget_payload
+from nexo.explorer.domain.widget import validate_map_widget_config
+from nexo.gis.domain.style import public_schema
 from nexo.shared.domain.errors import ConflictError, NotFoundError, ValidationError
 from nexo.shared.infrastructure.outbox import OutboxRepository
 from nexo.shared.infrastructure.rate_limit import RedisCache
@@ -56,6 +60,7 @@ class AnalyticsService:
         outbox: OutboxRepository,
         settings: Settings,
         cache: RedisCache | None = None,
+        explorer: ExplorerService | None = None,
     ) -> None:
         self.session = session
         self.authz = authz
@@ -67,6 +72,7 @@ class AnalyticsService:
         self.outbox = outbox
         self.settings = settings
         self.cache = cache
+        self.explorer = explorer
 
     # Dashboards ---------------------------------------------------------
 
@@ -197,8 +203,10 @@ class AnalyticsService:
         await self.authz.ensure(actor, ANALYTICS_WRITE)
         dashboard = await self._dashboard(actor, dashboard_id, require_write=True)
         dataset, version = await self._dataset_for(actor, dataset_id)
-        normalized = validate_widget_config(widget_type, config, version.schema)
-        if width < 3 or width > 12:
+        normalized = await self._validate_widget(widget_type, config, dataset, version)
+        if widget_type == "map":
+            width = 12
+        elif width < 3 or width > 12:
             raise ValidationError("El ancho debe estar entre 3 y 12.")
         widget = await self.repository.add_widget(
             tenant_id=actor.tenant_id,
@@ -206,7 +214,7 @@ class AnalyticsService:
             dataset_id=dataset.id,
             widget_type=widget_type,
             title=title.strip() or widget_type.upper(),
-            config=normalized.to_dict(),
+            config=normalized.to_dict() if hasattr(normalized, "to_dict") else normalized,
             position=await self.repository.next_position(dashboard.id),
             width=width,
         )
@@ -241,11 +249,16 @@ class AnalyticsService:
             raise NotFoundError("Widget no encontrado.")
         dashboard = await self._dashboard(actor, widget.dashboard_id, require_write=True)
         if config is not None:
-            _dataset, version = await self._dataset_for(actor, widget.dataset_id)
-            widget.config = validate_widget_config(widget.type, config, version.schema).to_dict()
+            dataset, version = await self._dataset_for(actor, widget.dataset_id)
+            normalized = await self._validate_widget(widget.type, config, dataset, version)
+            widget.config = (
+                normalized.to_dict() if hasattr(normalized, "to_dict") else normalized
+            )
         if title is not None:
             widget.title = title.strip() or widget.title
-        if width is not None:
+        if widget.type == "map":
+            widget.width = 12
+        elif width is not None:
             if width < 3 or width > 12:
                 raise ValidationError("El ancho debe estar entre 3 y 12.")
             widget.width = width
@@ -302,10 +315,14 @@ class AnalyticsService:
                 issues.append(f"{widget.title}: {exc.detail}")
                 continue
             try:
-                validate_widget_config(widget.type, widget.config, version.schema)
+                await self._validate_widget(widget.type, widget.config, dataset, version)
             except ValidationError as exc:
                 issues.append(f"{widget.title}: {exc.detail}")
-            if dashboard.visibility == "public" and dataset.visibility != "public":
+            if (
+                dataset.visibility != "public"
+                and dashboard.visibility == "public"
+                and widget.type != "map"
+            ):
                 issues.append(f"{widget.title}: el dataset debe ser público.")
         if issues:
             raise ConflictError(
@@ -365,7 +382,27 @@ class AnalyticsService:
     ) -> dict[str, Any]:
         await self.authz.ensure(actor, ANALYTICS_READ)
         dataset, version = await self._dataset_for(actor, dataset_id)
-        normalized = validate_widget_config(widget_type, config, version.schema)
+        normalized = await self._validate_widget(widget_type, config, dataset, version)
+        if widget_type == "map":
+            normalized = self._map_config_with_filters(
+                normalized, normalize_filters(filters), version.schema
+            )
+            if self.explorer is None:
+                raise NotFoundError("Servicio de exploración no disponible.")
+            payload = await build_map_widget_payload(
+                self.explorer,
+                tenant_id=actor.tenant_id,
+                dataset_id=dataset.id,
+                config=normalized,
+            )
+            return {
+                "widget_id": None,
+                "type": "map",
+                "title": "Vista previa",
+                "cached": False,
+                "width": 12,
+                **payload,
+            }
         normalized = with_filters(normalized, normalize_filters(filters))
         result = await run_widget_query(
             self.session,
@@ -444,6 +481,7 @@ class AnalyticsService:
                         "value": None,
                         "total": None,
                         "cached": False,
+                        "width": 12 if widget.type == "map" else None,
                     }
                 )
         return {
@@ -477,6 +515,10 @@ class AnalyticsService:
         version = await self.versions.published(dataset.id)
         if version is None:
             raise NotFoundError("Dataset sin versión publicada.")
+        if widget.type == "map":
+            return await self._map_widget_result(
+                tenant_id, dataset, version, widget, filters, refresh=refresh
+            )
         config = validate_widget_config(widget.type, widget.config, version.schema)
         allowed_names = {str(field["name"]) for field in version.schema.get("fields", [])}
         applicable = [item for item in filters if item.split(":", 1)[0] in allowed_names]
@@ -513,6 +555,115 @@ class AnalyticsService:
             "title": widget.title,
             "cached": False,
             **_result_dict(result),
+        }
+        await self.repository.store_cache(
+            tenant_id=tenant_id,
+            dataset_id=dataset.id,
+            key=key,
+            payload=payload,
+            ttl_seconds=self.settings.analytics_cache_ttl_seconds,
+        )
+        if self.cache is not None:
+            await self.cache.set_json(
+                cache_key_redis,
+                payload,
+                self.settings.analytics_cache_ttl_seconds,
+            )
+        return payload
+
+    async def _validate_widget(
+        self,
+        widget_type: str,
+        config: Any,
+        dataset: Dataset,
+        version: DatasetVersion,
+    ) -> Any:
+        if widget_type == "map":
+            if dataset.visibility != "public":
+                raise ValidationError("El widget de mapa requiere un dataset público.")
+            if self.explorer is None:
+                raise NotFoundError("Servicio de exploración no disponible.")
+            return await self.explorer.validate_map_widget_public(
+                dataset.tenant_id, dataset.id, config
+            )
+        return validate_widget_config(widget_type, config, version.schema)
+
+    @staticmethod
+    def _map_config_with_filters(
+        config: dict[str, Any], filters: list[str], schema: dict[str, Any]
+    ) -> dict[str, Any]:
+        if not filters:
+            return config
+        allowed = {str(field["name"]) for field in public_schema(schema)["fields"]}
+        applicable = [item for item in filters if item.split(":", 1)[0] in allowed]
+        if not applicable:
+            return config
+        merged_theme = {
+            **config["theme"],
+            "filters": sorted(
+                set([*config["theme"].get("filters", []), *applicable])
+            ),
+        }
+        return validate_map_widget_config(
+            {**config, "theme": merged_theme}, schema=schema
+        )
+
+    async def _map_source_versions(
+        self, config: dict[str, Any], tenant_id: UUID
+    ) -> list[str]:
+        source = (config.get("theme") or {}).get("source")
+        if not source:
+            return []
+        source_version = await self.versions.published(UUID(str(source["dataset_id"])))
+        if source_version is None:
+            raise ValidationError("El dataset origen no tiene versión publicada.")
+        return [str(source_version.id)]
+
+    async def _map_widget_result(
+        self,
+        tenant_id: UUID,
+        dataset: Dataset,
+        version: DatasetVersion,
+        widget: DashboardWidgetModel,
+        filters: list[str],
+        *,
+        refresh: bool,
+    ) -> dict[str, Any]:
+        config = await self._validate_widget("map", widget.config, dataset, version)
+        config = self._map_config_with_filters(config, filters, version.schema)
+        extra_versions = await self._map_source_versions(config, tenant_id)
+        key = cache_key(
+            tenant_id=tenant_id,
+            dataset_id=dataset.id,
+            version_id=version.id,
+            widget_type="map",
+            config=config,
+            title=widget.title,
+            extra_versions=extra_versions,
+        )
+        cache_key_redis = f"analytics:{tenant_id}:{dataset.id}:{key}"
+        if not refresh and self.cache is not None:
+            cached = await self.cache.get_json(cache_key_redis)
+            if cached is not None:
+                return {**cached, "widget_id": str(widget.id), "cached": True}
+        if not refresh:
+            cached = await self.repository.cached(key)
+            if cached is not None:
+                return {**cached, "widget_id": str(widget.id), "cached": True}
+        if self.explorer is None:
+            raise NotFoundError("Servicio de exploración no disponible.")
+        payload = {
+            "widget_id": str(widget.id),
+            "type": "map",
+            "title": widget.title,
+            "cached": False,
+            "width": 12,
+            **await build_map_widget_payload(
+                self.explorer,
+                tenant_id=tenant_id,
+                dataset_id=dataset.id,
+                config=config,
+            ),
         }
         await self.repository.store_cache(
             tenant_id=tenant_id,
@@ -752,6 +903,8 @@ def _csv_payload(payload: dict[str, Any], *, single: bool) -> bytes:
     widgets = payload["widgets"]
     if single and len(widgets) == 1:
         widget = widgets[0]
+        if widget.get("type") == "map":
+            return output.getvalue().encode("utf-8")
         if widget.get("type") == "table":
             columns = [str(column) for column in widget.get("columns") or []]
             writer.writerow(columns)
@@ -767,6 +920,8 @@ def _csv_payload(payload: dict[str, Any], *, single: bool) -> bytes:
         writer.writerow(["widget", "row", "label", "value"])
         for widget in widgets:
             title = widget.get("title", "")
+            if widget.get("type") == "map":
+                continue
             if widget.get("type") == "table":
                 for index, row in enumerate(widget.get("rows") or [], start=1):
                     for column in widget.get("columns") or []:

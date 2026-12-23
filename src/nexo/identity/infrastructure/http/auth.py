@@ -53,6 +53,7 @@ from nexo.identity.infrastructure.http.schemas import (
 from nexo.shared.domain.errors import UnauthenticatedError
 from nexo.tenancy.domain.tenant import TenantContext
 from nexo.tenancy.infrastructure.http.dependencies import client_meta, require_tenant
+from nexo.tenancy.infrastructure.repositories import TenantDomainRepository
 
 router = APIRouter(
     prefix="/api/v1/auth",
@@ -323,12 +324,16 @@ async def revoke_session(
 async def forgot_password(
     payload: PasswordForgotRequest,
     request: Request,
+    tenant: TenantContext = Depends(require_tenant),
     session: AsyncSession = Depends(get_platform_session),
 ) -> PasswordForgotResponse:
     container = get_container(request)
     ip, user_agent = client_meta(request)
+    domain = await TenantDomainRepository(session).get_primary(tenant.id)
     result: PasswordResetRequested = await container.identity.auth(session).request_password_reset(
         email=str(payload.email),
+        tenant_slug=tenant.slug,
+        tenant_domain=domain.domain if domain else None,
         request_id=get_request_id(),
         ip=ip,
         user_agent=user_agent,
@@ -391,9 +396,12 @@ async def invite(
         raise UnauthenticatedError("Membresía inválida.")
     container = get_container(request)
     ip, user_agent = client_meta(request)
+    domain = await TenantDomainRepository(session).get_primary(tenant.id)
     result: InvitationCreated = await container.identity.auth(session).invite(
         tenant_id=tenant.id,
         tenant_name=tenant.name,
+        tenant_slug=tenant.slug,
+        tenant_domain=domain.domain if domain else None,
         email=str(payload.email),
         is_org_admin=payload.is_org_admin,
         invited_by=principal.user.id,
