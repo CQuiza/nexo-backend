@@ -284,7 +284,7 @@ def color_at(palette: Palette, offset: float) -> str:
     return stops[-1][1]
 
 
-def sample_colors(palette: Palette, count: int) -> list[str]:
+def sample_colors(palette: Palette, count: int, *, invert: bool = False) -> list[str]:
     """Devuelve `count` colores representativos de la paleta."""
     if count <= 0:
         return []
@@ -293,8 +293,13 @@ def sample_colors(palette: Palette, count: int) -> list[str]:
         return [colors[index % len(colors)] for index in range(count)]
     if count == 1:
         return [color_at(palette, 0.5)]
-    return [color_at(palette, index / (count - 1)) for index in range(count)]
+    colors = [color_at(palette, index / (count - 1)) for index in range(count)]
+    return list(reversed(colors)) if invert else colors
 
 
-def palette_stops(palette: Palette) -> list[dict[str, Any]]:
-    return [{"offset": offset, "color": color} for offset, color in palette.stops]
+def palette_stops(palette: Palette, *, invert: bool = False) -> list[dict[str, Any]]:
+    stops = [
+        {"offset": 1.0 - offset if invert else offset, "color": color}
+        for offset, color in palette.stops
+    ]
+    return sorted(stops, key=lambda item: item["offset"])

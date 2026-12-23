@@ -11,9 +11,11 @@ from nexo.shared.domain.errors import ValidationError
 MAP_WIDGET_VERSION = 1
 BASEMAPS = ("osm", "satellite")
 ASPECTS = ("auto", "4:3", "16:9")
-_DEFAULT_VIEW = {"basemap": "osm", "aspect": "16:9", "legend": True}
+_DEFAULT_VIEW = {"basemap": "osm", "aspect": "16:9", "legend": True, "grid_m": 500.0}
 _ALLOWED_ROOT_KEYS = frozenset({"v", "theme", "view"})
-_ALLOWED_VIEW_KEYS = frozenset({"bbox", "basemap", "aspect", "legend"})
+_ALLOWED_VIEW_KEYS = frozenset({"bbox", "basemap", "aspect", "legend", "grid_m"})
+GRID_MIN_M = 10.0
+GRID_MAX_M = 100000.0
 
 
 def themable_field_types(schema: dict[str, Any]) -> dict[str, str]:
@@ -64,11 +66,23 @@ def _validate_view(raw: object) -> dict[str, Any]:
     legend = raw.get("legend", _DEFAULT_VIEW["legend"])
     if not isinstance(legend, bool):
         raise ValidationError("El campo legend debe ser booleano.")
+    if not legend:
+        raise ValidationError("La leyenda es obligatoria en el widget de mapa.")
+    grid_raw = raw.get("grid_m", _DEFAULT_VIEW["grid_m"])
+    if (
+        not _is_number(grid_raw)
+        or not GRID_MIN_M <= float(grid_raw) <= GRID_MAX_M
+    ):
+        raise ValidationError(
+            f"La distancia de grilla debe estar entre {int(GRID_MIN_M)} y "
+            f"{int(GRID_MAX_M)} metros."
+        )
     return {
         "bbox": [minx, miny, maxx, maxy],
         "basemap": str(basemap),
         "aspect": str(aspect),
-        "legend": legend,
+        "legend": True,
+        "grid_m": float(grid_raw),
     }
 
 

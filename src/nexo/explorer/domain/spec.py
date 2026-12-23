@@ -52,6 +52,7 @@ _ALLOWED_KEYS = frozenset(
         "opacity",
         "filters",
         "source",
+        "invert",
     }
 )
 
@@ -116,6 +117,7 @@ class ThematicSpec:
     opacity: float = 0.8
     filters: tuple[str, ...] = ()
     source: SourceSpec | None = None
+    invert: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {"v": SPEC_VERSION, "kind": self.kind}
@@ -142,6 +144,8 @@ class ThematicSpec:
         payload["palette"] = self.palette
         if self.source is not None:
             payload["source"] = self.source.to_json()
+        if self.invert:
+            payload["invert"] = True
         payload["opacity"] = self.opacity
         payload["filters"] = list(self.filters)
         return payload
@@ -343,6 +347,20 @@ def parse_spec(
         raise SpecError("Tipo de mapa temático no soportado.")
     if raw.get("source") is not None and kind != "graduated":
         raise SpecError("Solo el mapa graduado admite agregación espacial.")
+    invert_raw = raw.get("invert")
+    if invert_raw is not None and not isinstance(invert_raw, bool):
+        raise SpecError("El campo invert debe ser booleano.")
+    if invert_raw is not None and kind not in {
+        "graduated",
+        "proportional",
+        "color_size",
+        "heatmap",
+    }:
+        raise SpecError(
+            "La inversión de gradiente solo aplica a graduated, proportional, "
+            "color_size o heatmap."
+        )
+    invert = bool(invert_raw)
 
     opacity_raw = raw.get("opacity", 0.8)
     if not _is_number(opacity_raw) or not 0.1 <= float(opacity_raw) <= 1.0:
@@ -440,6 +458,7 @@ def parse_spec(
                 opacity=opacity,
                 filters=filters,
                 source=source,
+                invert=invert,
             )
         grad_classes = _parse_classes(raw.get("classes"))
         grad_breaks: tuple[float, ...] | None = None
@@ -459,6 +478,7 @@ def parse_spec(
             opacity=opacity,
             filters=filters,
             source=source,
+            invert=invert,
         )
 
     if kind == "bivariate":
@@ -530,6 +550,7 @@ def parse_spec(
             size=_parse_size(raw.get("size")),
             opacity=opacity,
             filters=filters,
+            invert=invert,
         )
 
     if kind == "color_size":
@@ -576,6 +597,7 @@ def parse_spec(
             size=_parse_size(raw.get("size")),
             opacity=opacity,
             filters=filters,
+            invert=invert,
         )
 
     # heatmap
@@ -591,7 +613,12 @@ def parse_spec(
         raw, default="heat:default", allowed_types={"heat"}, label="de calor"
     )
     return ThematicSpec(
-        kind=kind, field=heat_field, palette=palette.id, opacity=opacity, filters=filters
+        kind=kind,
+        field=heat_field,
+        palette=palette.id,
+        opacity=opacity,
+        filters=filters,
+        invert=invert,
     )
 
 

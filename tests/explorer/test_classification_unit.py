@@ -80,3 +80,12 @@ def test_palettes_sampling_and_interpolation() -> None:
     assert len(picked) == 12
     assert picked[0] == picked[10]
     assert palettes.get_palette("seq:inexistente") is None
+    assert palettes.sample_colors(sequential, 5, invert=True) == list(
+        reversed(colors)
+    )
+    normal_stops = palettes.palette_stops(sequential)
+    inverted_stops = palettes.palette_stops(sequential, invert=True)
+    assert inverted_stops[0]["offset"] == 0.0
+    assert inverted_stops[-1]["offset"] == 1.0
+    assert inverted_stops[0]["color"] == normal_stops[-1]["color"]
+    assert inverted_stops[-1]["color"] == normal_stops[0]["color"]

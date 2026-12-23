@@ -14,6 +14,7 @@ def cache_key(
     widget_type: str,
     config: Any,
     title: str = "",
+    description: str = "",
     filters: list[str] | None = None,
     extra_versions: list[str] | None = None,
 ) -> str:
@@ -24,6 +25,7 @@ def cache_key(
         "version": str(version_id),
         "type": widget_type,
         "title": title,
+        "description": description,
         "config": config_payload,
         "filters": sorted(filters or []),
         "extra_versions": sorted(extra_versions or []),

@@ -197,6 +197,7 @@ class AnalyticsService:
         title: str,
         dataset_id: UUID,
         config: dict[str, Any],
+        description: str = "",
         width: int = 6,
         request_id: str | None = None,
     ) -> dict[str, Any]:
@@ -214,6 +215,7 @@ class AnalyticsService:
             dataset_id=dataset.id,
             widget_type=widget_type,
             title=title.strip() or widget_type.upper(),
+            description=description.strip(),
             config=normalized.to_dict() if hasattr(normalized, "to_dict") else normalized,
             position=await self.repository.next_position(dashboard.id),
             width=width,
@@ -239,6 +241,7 @@ class AnalyticsService:
         widget_id: UUID,
         *,
         title: str | None = None,
+        description: str | None = None,
         config: dict[str, Any] | None = None,
         width: int | None = None,
         request_id: str | None = None,
@@ -256,6 +259,8 @@ class AnalyticsService:
             )
         if title is not None:
             widget.title = title.strip() or widget.title
+        if description is not None:
+            widget.description = description.strip()
         if widget.type == "map":
             widget.width = 12
         elif width is not None:
@@ -474,6 +479,7 @@ class AnalyticsService:
                         "widget_id": str(widget.id),
                         "type": widget.type,
                         "title": widget.title,
+                        "description": widget.description or "",
                         "error": exc.detail,
                         "data": [],
                         "rows": [],
@@ -639,23 +645,35 @@ class AnalyticsService:
             widget_type="map",
             config=config,
             title=widget.title,
+            description=widget.description or "",
             extra_versions=extra_versions,
         )
         cache_key_redis = f"analytics:{tenant_id}:{dataset.id}:{key}"
         if not refresh and self.cache is not None:
             cached = await self.cache.get_json(cache_key_redis)
             if cached is not None:
-                return {**cached, "widget_id": str(widget.id), "cached": True}
+                return {
+                    **cached,
+                    "widget_id": str(widget.id),
+                    "description": widget.description or "",
+                    "cached": True,
+                }
         if not refresh:
             cached = await self.repository.cached(key)
             if cached is not None:
-                return {**cached, "widget_id": str(widget.id), "cached": True}
+                return {
+                    **cached,
+                    "widget_id": str(widget.id),
+                    "description": widget.description or "",
+                    "cached": True,
+                }
         if self.explorer is None:
             raise NotFoundError("Servicio de exploración no disponible.")
         payload = {
             "widget_id": str(widget.id),
             "type": "map",
             "title": widget.title,
+            "description": widget.description or "",
             "cached": False,
             "width": 12,
             **await build_map_widget_payload(
@@ -875,6 +893,7 @@ def _widget_dict(widget: DashboardWidgetModel) -> dict[str, Any]:
         "dataset_id": str(widget.dataset_id),
         "type": widget.type,
         "title": widget.title,
+        "description": widget.description or "",
         "config": widget.config or {},
         "position": widget.position,
         "width": widget.width,

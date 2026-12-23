@@ -27,6 +27,7 @@ class DashboardUpdate(BaseModel):
 class WidgetCreate(BaseModel):
     type: Literal["kpi", "bar", "line", "pie", "table", "map"]
     title: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=1000)
     dataset_id: UUID
     config: dict[str, Any] = Field(default_factory=dict)
     width: int = Field(default=6, ge=3, le=12)
@@ -34,6 +35,7 @@ class WidgetCreate(BaseModel):
 
 class WidgetUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=1000)
     config: dict[str, Any] | None = None
     width: int | None = Field(default=None, ge=3, le=12)
 

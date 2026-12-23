@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import textwrap
 from datetime import UTC, datetime
 from typing import Any
 
@@ -156,6 +157,12 @@ def _map_summary(page: _Page, ensure: Any, widget: dict[str, Any]) -> None:
         10,
     )
     page.y -= LINE_HEIGHT
+    description = str(widget.get("description") or "").strip()
+    if description:
+        for line in textwrap.wrap(description, width=105)[:8]:
+            ensure(14)
+            _text(page.commands, MARGIN + 8, page.y, line, 8)
+            page.y -= 11
     field_label = (analysis.get("fields") or [{}])[0].get("label")
     if field_label:
         _text(page.commands, MARGIN + 8, page.y, f"Campo: {field_label}", 9)

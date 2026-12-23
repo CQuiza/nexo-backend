@@ -61,6 +61,7 @@ async def add_map_widget(
     config: dict[str, Any] | None = None,
     title: str = "Mapa de habitantes",
     width: int = 6,
+    description: str = "",
 ):
     return await api.post(
         f"/api/v1/analytics/dashboards/{dashboard_id}/widgets",
@@ -68,6 +69,7 @@ async def add_map_widget(
         json={
             "type": "map",
             "title": title,
+            "description": description,
             "dataset_id": dataset_id,
             "config": config or MAP_CONFIG,
             "width": width,
@@ -88,7 +90,7 @@ async def test_map_widget_public_payload_and_cache(api, owner_db, settings, tena
     assert widget["width"] == 12
     assert widget["config"]["v"] == 1
     assert widget["config"]["theme"]["v"] == 1
-    assert widget["config"]["view"] == MAP_CONFIG["view"]
+    assert widget["config"]["view"] == {**MAP_CONFIG["view"], "grid_m": 500.0}
 
     data = await api.get(
         f"/api/v1/analytics/dashboards/{dashboard['id']}/data", headers=headers
@@ -103,6 +105,8 @@ async def test_map_widget_public_payload_and_cache(api, owner_db, settings, tena
     assert payload["map"]["dataset"]["id"] == dataset["id"]
     assert payload["map"]["dataset"]["version"] == 1
     assert payload["map"]["view"]["bbox"] == MAP_CONFIG["view"]["bbox"]
+    assert payload["map"]["view"]["grid_m"] == 500.0
+    assert payload["description"] == ""
     assert payload["map"]["tiles_url"] == (
         f"/api/v1/gis/datasets/{dataset['id']}/tiles/{{z}}/{{x}}/{{y}}"
     )
@@ -300,3 +304,116 @@ async def test_map_widget_with_derived_theme_uses_explorer_tiles(
     )
     assert tiles.status_code == 200, tiles.text
     assert b"__d0" in tiles.content
+
+
+async def test_map_widget_description_and_grid_validation(
+    api, owner_db, settings, tenant
+) -> None:
+    token, _user, _membership = await create_admin(owner_db, settings, tenant)
+    dataset = await seed(api, token, slug="mapa-descripcion", visibility="public")
+    dashboard = await create_dashboard(
+        api, token, visibility="public", slug="mapa-descripcion"
+    )
+    headers = tenant_headers(token)
+    description = "La concentración al norte explica el crecimiento de solicitudes."
+
+    created = await add_map_widget(
+        api,
+        token,
+        dashboard["id"],
+        dataset["id"],
+        description=description,
+        config={
+            **MAP_CONFIG,
+            "view": {**MAP_CONFIG["view"], "grid_m": 1000},
+        },
+    )
+    assert created.status_code == 201, created.text
+    widget = created.json()
+    assert widget["description"] == description
+    assert widget["config"]["view"]["grid_m"] == 1000.0
+
+    data = await api.get(
+        f"/api/v1/analytics/dashboards/{dashboard['id']}/data", headers=headers
+    )
+    assert data.status_code == 200, data.text
+    payload = data.json()["widgets"][0]
+    assert payload["description"] == description
+    assert payload["map"]["view"]["grid_m"] == 1000.0
+
+    updated = await api.patch(
+        f"/api/v1/analytics/widgets/{widget['id']}",
+        headers=headers,
+        json={"description": "Descripción actualizada del fenómeno."},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["description"] == "Descripción actualizada del fenómeno."
+
+    published = await api.post(
+        f"/api/v1/analytics/dashboards/{dashboard['id']}/publish", headers=headers
+    )
+    assert published.status_code == 200, published.text
+    public = await api.get(
+        f"/api/v1/public/analytics/dashboards/{dashboard['slug']}",
+        headers={"host": "acme.localhost"},
+    )
+    assert public.status_code == 200, public.text
+    assert (
+        public.json()["widgets"][0]["description"]
+        == "Descripción actualizada del fenómeno."
+    )
+
+    pdf_export = await api.post(
+        f"/api/v1/analytics/dashboards/{dashboard['id']}/exports",
+        headers=headers,
+        json={"format": "pdf"},
+    )
+    assert pdf_export.status_code == 200, pdf_export.text
+    pdf_download = await api.get(
+        f"/api/v1/analytics/exports/{pdf_export.json()['id']}/download",
+        headers=headers,
+    )
+    assert pdf_download.status_code == 200
+    assert b"actualizada del fen" in pdf_download.content
+
+    invalid_grid = await add_map_widget(
+        api,
+        token,
+        dashboard["id"],
+        dataset["id"],
+        config={**MAP_CONFIG, "view": {**MAP_CONFIG["view"], "grid_m": 5}},
+    )
+    assert invalid_grid.status_code == 422
+    no_legend = await add_map_widget(
+        api,
+        token,
+        dashboard["id"],
+        dataset["id"],
+        config={**MAP_CONFIG, "view": {**MAP_CONFIG["view"], "legend": False}},
+    )
+    assert no_legend.status_code == 422
+
+
+async def test_map_widget_invert_flags_colors(
+    api, owner_db, settings, tenant
+) -> None:
+    token, _user, _membership = await create_admin(owner_db, settings, tenant)
+    dataset = await seed(api, token, slug="mapa-invertido", visibility="public")
+    dashboard = await create_dashboard(
+        api, token, visibility="public", slug="mapa-invertido"
+    )
+    headers = tenant_headers(token)
+    theme = {**MAP_THEME, "invert": True}
+    created = await add_map_widget(
+        api, token, dashboard["id"], dataset["id"], config={**MAP_CONFIG, "theme": theme}
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["config"]["theme"]["invert"] is True
+    data = await api.get(
+        f"/api/v1/analytics/dashboards/{dashboard['id']}/data", headers=headers
+    )
+    assert data.status_code == 200, data.text
+    widget = data.json()["widgets"][0]
+    classes = widget["map"]["analysis"]["classification"]["classes"]
+    assert classes[0]["color"] != classes[-1]["color"]
+    assert widget["map"]["analysis"]["spec"]["invert"] is True

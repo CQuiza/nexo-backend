@@ -154,6 +154,7 @@ class AnalyticsRepository:
         config: dict,
         position: int,
         width: int,
+        description: str = "",
     ) -> DashboardWidgetModel:
         row = DashboardWidgetModel(
             id=uuid7(),
@@ -162,6 +163,7 @@ class AnalyticsRepository:
             dataset_id=dataset_id,
             type=widget_type,
             title=title,
+            description=description,
             config=config,
             position=position,
             width=width,

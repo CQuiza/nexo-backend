@@ -337,7 +337,7 @@ class ExplorerService:
                 no_data_count = stats["nulls"]
             classification_payload = {
                 "type": "heatmap",
-                "stops": palettes.palette_stops(palette),
+                "stops": palettes.palette_stops(palette, invert=spec.invert),
                 "sampled": False,
             }
 
@@ -421,6 +421,7 @@ class ExplorerService:
                 method="continuous",
                 classes=None,
                 manual_breaks=None,
+                invert=spec.invert,
             )
             stats = result["stats"]
             histogram = result["histogram"]
@@ -438,7 +439,7 @@ class ExplorerService:
                 "type": "proportional",
                 "min": minimum,
                 "max": maximum,
-                "stops": palettes.palette_stops(palette),
+                "stops": palettes.palette_stops(palette, invert=spec.invert),
                 "sampled": False,
             }
 
@@ -450,6 +451,7 @@ class ExplorerService:
                 method=str(spec.method),
                 classes=spec.classes,
                 manual_breaks=spec.breaks,
+                invert=spec.invert,
             )
             size_ref = slot_refs["size_field"]
             size_overview = await query.numeric_overview(
@@ -485,6 +487,7 @@ class ExplorerService:
                 method=str(spec.method),
                 classes=spec.classes,
                 manual_breaks=spec.breaks,
+                invert=spec.invert,
             )
             stats = result["stats"]
             histogram = result["histogram"]
@@ -712,6 +715,7 @@ class ExplorerService:
         method: str,
         classes: int | None,
         manual_breaks: tuple[float, ...] | None,
+        invert: bool = False,
     ) -> dict[str, Any]:
         dataset: Dataset = context["dataset"]
         public: dict[str, Any] = context["public"]
@@ -771,7 +775,7 @@ class ExplorerService:
                 "type": "continuous",
                 "min": minimum,
                 "max": maximum,
-                "stops": palettes.palette_stops(palette),
+                "stops": palettes.palette_stops(palette, invert=invert),
                 "sampled": False,
             }
         else:
@@ -796,7 +800,7 @@ class ExplorerService:
                 specs=specs,
                 breaks=breaks,
             )
-            colors = palettes.sample_colors(palette, len(breaks) + 1)
+            colors = palettes.sample_colors(palette, len(breaks) + 1, invert=invert)
             classes_payload = [
                 {
                     "index": index,
